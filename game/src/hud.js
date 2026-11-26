@@ -350,9 +350,11 @@ export function createHud(canvas) {
     panel.gauge(ctx, 'attitude', cx, cy, r, { ...rd, label: 'ATTITUDE', pitch: rd.pitchDeg * Math.PI / 180 });
   }
 
-  function drawGradeCard(grade) {
-    // The landing report: how the touch-down read, in a card over the scene.
-    ctx.clearRect(0, 0, w, h);
+  function drawGradeCard(grade, keepHud) {
+    // The landing report: how the touch-down read, in a card over the scene. Called with keepHud it
+    // composites onto the tapes already drawn, which is how a still frame shows the readouts and the
+    // score at once; the play-mode grade screen clears, as before.
+    if (!keepHud) ctx.clearRect(0, 0, w, h);
     const cw = 360, ch = 168, cx = (w - cw) / 2, cy = h - ch - 40;
     ctx.fillStyle = 'rgba(8,16,26,0.9)'; roundRect(ctx, cx, cy, cw, ch, 12); ctx.fill();
     ctx.strokeStyle = grade.quality > 0.6 ? HUD.phosphor : grade.quality > 0.3 ? HUD.caution : HUD.danger;
