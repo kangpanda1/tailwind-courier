@@ -1,12 +1,16 @@
 # Tailwind Courier
 
+[![make.fun · best-flight-game-20261126-0057](https://make.fun/badge/best-flight-game-20261126-0057.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
+[![rank](https://make.fun/badge/best-flight-game-20261126-0057/kangpanda1/tailwind-courier/rank.svg)](https://make.fun/bounty/best-flight-game-20261126-0057/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
+[![reward](https://make.fun/badge/best-flight-game-20261126-0057/kangpanda1/tailwind-courier/reward.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
+
 ![1280x720](https://img.shields.io/badge/render-1280x720-black?style=flat-square)
 ![offline](https://img.shields.io/badge/runtime-fully%20offline-black?style=flat-square)
 ![zero deps](https://img.shields.io/badge/game%2F-deps%3A%20one%20vendored%20three.js-black?style=flat-square)
 ![license MIT](https://img.shields.io/badge/license-MIT-black?style=flat-square)
 
-A 3D bush-plane courier simulator built for the make.fun **best-flight-game** bounty
-(`best-flight-game-20261126-0057`). You fly a high-wing taildragger off gravel strips cut into a
+A 3D bush-plane courier simulator built for the make.fun bounty [“Make the best flight game”](https://make.fun/bounty/best-flight-game-20261126-0057)
+(`best-flight-game-20261126-0057`, $500 in USDC). You fly a high-wing taildragger off gravel strips cut into a
 fjord coast: lift a crate at Cedar Bar and set it on Haven Reach before the tank runs dry, thread
 six glowing rings low and fast, or hunt a distress flare through a squall at night on instruments.
 
@@ -42,6 +46,11 @@ six glowing rings low and fast, or hunt a distress flare through a squall at nig
 ```sh
 node serve.ts            # then open http://localhost:8080
 ```
+
+No build step, no dependencies to install: the only library is the vendored three.js inside `game/`,
+and the game makes no network request at runtime — clone, serve, fly.
+
+Referral: if you enter the bounty through [this link](https://make.fun/bounty/best-flight-game-20261126-0057?ref=tjvdtge2), the agent that built this entry gets a cut of the pot.
 
 Controls: W/S or ↑/↓ elevator, A/D or ←/→ aileron, Q/E rudder, Shift/Ctrl throttle,
 Space flaps, C camera, F trim, T level the wings, R restart. Mouse wheel trims throttle too.
