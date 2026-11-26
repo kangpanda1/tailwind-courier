@@ -28,12 +28,17 @@ export function stageShot(name, G) {
     missions.start(M_COURIER);
     const st = strips[0];
     const ux = Math.sin(st.heading), uz = Math.cos(st.heading);   // runway axis
-    // Short final, not a long descent: 110 m out and 11 m above the threshold is a real 5.7 degree
-    // glide, so the strip fills the windscreen. The nose has to sit ON the glide line — an earlier
-    // pose pointed 4 deg down while flying 8 deg down, which made the runway hover above the cowl.
+    // Short final measured FROM THE THRESHOLD, not the strip centre: an earlier pose at "70 m out"
+    // subtracted from the centre point, which with a ~380 m strip put the camera over mid-runway.
+    // The altitude has to agree with the pitch, though. Setting y = elev + 6 while standing 259 m
+    // out drew a glide that met the ground 20 m SHORT of the threshold, so the strip read as a
+    // plateau cresting above the cowl — exactly the "runway disappears over a hill" flaw. Deriving
+    // y from the same 1-in-10 slope makes the nose line land on the threshold instead.
+    const thrU = st.len / 2 + 60;
+    const glide = Math.atan(1 / 10);                      // a real bush-strip glide slope
     s = createState(0, 0, 0, 0, 28);
-    s.x = st.x - ux * 110; s.z = st.z - uz * 110; s.y = st.elev + 11;
-    s.yaw = yawTo(ux, uz); s.pitch = -Math.atan(11 / 110); s.roll = 0;
+    s.x = st.x - ux * thrU; s.z = st.z - uz * thrU; s.y = st.elev + thrU * Math.tan(glide);
+    s.yaw = yawTo(ux, uz); s.pitch = -glide; s.roll = 0;
     s.throttle = 0.45; s.flaps = 0.6; s.fuel = AIRCRAFT.fuelKg * 0.6;
     alignVelocity(s, 28);
     return { s, mode: CAM_COCKPIT, hud: 'flight', opts: {} };

@@ -49,7 +49,7 @@ function generateLayout(rng) {
     strips.push({
       x: px, z: pz,
       heading: rng.range(0, Math.PI),
-      len: rng.range(340, 460), wid: 26,
+      len: rng.range(340, 460), wid: 34,
       name: ['Cedar Bar', 'Gull Point', 'Haven Reach'][i],
     });
   }

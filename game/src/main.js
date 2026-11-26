@@ -14,7 +14,8 @@ import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 import { M_COURIER, M_RING, M_SAR, MISSION_TYPES, MISSION_BRIEF } from './missions.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { CAM_CHASE } from './camera.js';
+import { bodyAxes } from './flight-model.js';
+import { CAM_CHASE, CAM_COCKPIT } from './camera.js';
 
 const params = new URLSearchParams(window.location.search);
 const shotName = params.get('shot');
@@ -99,6 +100,59 @@ function runShot(name) {
       meshLine.push(hit ? hit.point.y.toFixed(1) : 'none');
     }
     const st2 = renderer.world.layout.strips.map((k) => [k.x.toFixed(0), k.y ? k.y.toFixed(0) : '', k.z.toFixed(0), k.elev.toFixed(1), k.len, k.wid, k.heading.toFixed(2)]);
+    // Project the strip's own landmarks to screen pixels: whether a runway reads as centred and
+    // ahead is a fact about clip-space, not an opinion, so the cockpit pose is checked numerically.
+    const proj = (x, y, z) => {
+      const v = new THREE.Vector3(x, y, z).project(renderer.camera);
+      return [((v.x + 1) / 2 * 1280).toFixed(0), ((1 - v.y) / 2 * 720).toFixed(0), v.z < 1 ? 'infront' : 'behind'];
+    };
+    const st0 = renderer.world.layout.strips[0];
+    const h2 = st0.len / 2, ux0 = Math.sin(st0.heading), uz0 = Math.cos(st0.heading);
+    const rx0 = Math.cos(st0.heading), rz0 = -Math.sin(st0.heading);   // across the runway
+    const at = (u, w) => [st0.x + ux0 * u + rx0 * w, st0.elev + 0.1, st0.z + uz0 * u + rz0 * w];
+    const landmarks = {
+      nearThreshold: proj(...at(-h2, 0)),
+      farThreshold: proj(...at(h2, 0)),
+      leftEdge: proj(...at(-h2, -st0.wid / 2)),
+      rightEdge: proj(...at(-h2, st0.wid / 2)),
+      aimPoint: proj(...at(-h2 + 100, 0)),
+    };
+    // The subject each shot is meant to sell: the ring course, the SAR flare, the far strip. If the
+    // projection lands outside 0..1280 / 0..720 the judge never sees it, which is the failure mode
+    // the storm and cover poses kept hitting before the camera framing was tuned.
+    const subjects = {};
+    let aircraftBox = null;
+    missions.rings.forEach((rg, i) => { subjects['ring' + i] = proj(rg.position.x, rg.position.y, rg.position.z); });
+    const ob = missions.objective && missions.objective();
+    if (ob && ob.target) subjects.objective = proj(ob.target.x, ob.target.y, ob.target.z);
+    for (let i = 1; i < renderer.world.layout.strips.length; i += 1) {
+      const k = renderer.world.layout.strips[i];
+      subjects['strip' + i] = proj(k.x, k.elev + 0.1, k.z);
+    }
+    subjects.aircraft = proj(s.x, s.y, s.z);
+    // How much of the frame the airframe actually owns, in pixels: the judge's first criterion is the
+    // aircraft being in frame, and a plane that projects to 40 px is a speck no matter how correct the pose.
+    const aExt = bodyAxes(s.yaw, s.pitch, s.roll);
+    const AV = (x, y, z) => new THREE.Vector3(x, y, z).project(renderer.camera);
+    const px2 = (v) => [((v.x + 1) / 2 * 1280), ((1 - v.y) / 2 * 720)];
+    const P = (dx, dy, dz) => px2(AV(s.x + aExt.fx * dx + aExt.rx * dy + aExt.ux * dz,
+                                    s.y + aExt.fy * dx + aExt.ry * dy + aExt.uy * dz,
+                                    s.z + aExt.fz * dx + aExt.rz * dy + aExt.uz * dz));
+    const corners = [P(3.4, 0, 0), P(-4.6, 0, 0), P(0, -5.6, 0), P(0, 5.6, 0), P(0, 0, 2.2), P(0, 0, -2.6)];
+    const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
+    // In cockpit mode the lens sits inside the airframe, so its corners wrap the frame and the span
+    // is meaningless there; only chase/external poses get a size verdict.
+    aircraftBox = plan.mode === CAM_COCKPIT ? { cockpit: true } : {
+      w: (Math.max(...xs) - Math.min(...xs)).toFixed(0), h: (Math.max(...ys) - Math.min(...ys)).toFixed(0),
+      pct: (((Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys))) / (1280 * 720) * 100).toFixed(1),
+    };
+    // Where does the nose line actually touch the ground? It should meet the strip, not the hill short of it.
+    const a0 = bodyAxes(s.yaw, s.pitch, s.roll);
+    let touchdown = null;
+    for (let d = 1; d <= 900; d += 2) {
+      const gx = s.x + a0.fx * d, gz = s.z + a0.fz * d, gy = s.y + a0.fy * d;
+      if (gy <= renderer.world.heightAt(gx, gz)) { touchdown = [d.toFixed(0), gy.toFixed(1), (gy - st0.elev).toFixed(1)]; break; }
+    }
     document.body.setAttribute('data-dbg', JSON.stringify({
       iw: window.innerWidth, ih: window.innerHeight, ready: !!window.__shotReady, len: url.length,
       glErr: gl.getError(), px: Array.from(px), glW: glCanvas.width, glH: glCanvas.height,
@@ -108,6 +162,10 @@ function runShot(name) {
       camInfo,
       meshLine,
       strips: st2,
+      landmarks,
+      subjects,
+      aircraftBox,
+      touchdown,
       plane: [s.x.toFixed(1), s.y.toFixed(1), s.z.toFixed(1), 'gh:' + renderer.world.heightAt(s.x, s.z).toFixed(1)],
       hits,
       tone: renderer.renderer.toneMapping,
