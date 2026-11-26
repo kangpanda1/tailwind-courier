@@ -208,12 +208,27 @@ export function createWorld(seed = WORLD.seed) {
   }
 
   function buildTrees() {
+    // Nothing may stand on a strip or its approach corridor: a pine planted at a threshold turned
+    // the cockpit shot into an obstacle course and made the markings read as broken. Same pad
+    // transform as the carve: u along the runway axis (sin h, cos h), w across it.
+    const clearOfStrip = (x, z) => {
+      for (const st of layout.strips) {
+        const dx = x - st.x, dz = z - st.z;
+        const u = dx * Math.sin(st.heading) + dz * Math.cos(st.heading);
+        const w = dx * Math.cos(st.heading) - dz * Math.sin(st.heading);
+        const halfW = st.wid / 2 + 40, halfU = st.len / 2 + 45;
+        if (Math.abs(u) < halfU && Math.abs(w) < halfW) return false;
+        if (u < -halfU && u > -halfU - 240 && Math.abs(w) < 34) return false; // final-approach corridor
+      }
+      return true;
+    };
     const spots = [];
     const r2 = createRandom(0xa17c);
     let guard = 0;
     while (spots.length < WORLD.treeCount && guard < WORLD.treeCount * 12) {
       guard += 1;
       const x = r2.range(-4600, 4600), z = r2.range(-4600, 4600);
+      if (!clearOfStrip(x, z)) continue;
       const h = heightAt(x, z);
       if (h < 10 || h > 300) continue;
       if (slopeAt(x, z) > 0.5) continue;

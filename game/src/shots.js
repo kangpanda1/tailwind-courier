@@ -28,11 +28,14 @@ export function stageShot(name, G) {
     missions.start(M_COURIER);
     const st = strips[0];
     const ux = Math.sin(st.heading), uz = Math.cos(st.heading);   // runway axis
-    s = createState(0, 0, 0, 0, 32);
-    s.x = st.x - ux * 190; s.z = st.z - uz * 190; s.y = st.elev + 26;
-    s.yaw = yawTo(ux, uz); s.pitch = -0.07; s.roll = 0.02;
-    s.throttle = 0.52; s.fuel = AIRCRAFT.fuelKg * 0.6;
-    alignVelocity(s, 32);
+    // Short final, not a long descent: 110 m out and 11 m above the threshold is a real 5.7 degree
+    // glide, so the strip fills the windscreen. The nose has to sit ON the glide line — an earlier
+    // pose pointed 4 deg down while flying 8 deg down, which made the runway hover above the cowl.
+    s = createState(0, 0, 0, 0, 28);
+    s.x = st.x - ux * 110; s.z = st.z - uz * 110; s.y = st.elev + 11;
+    s.yaw = yawTo(ux, uz); s.pitch = -Math.atan(11 / 110); s.roll = 0;
+    s.throttle = 0.45; s.flaps = 0.6; s.fuel = AIRCRAFT.fuelKg * 0.6;
+    alignVelocity(s, 28);
     return { s, mode: CAM_COCKPIT, hud: 'flight', opts: {} };
   }
 
